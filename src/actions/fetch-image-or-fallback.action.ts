@@ -1,8 +1,9 @@
-import type { Handler } from 'elysia';
-
 import { config } from '../config';
 
-async function fetchImage(url: string) {
+export async function fetchImageOrFallback(url: string): Promise<{
+  imageArrayBuffer: ArrayBuffer;
+  isFallback: boolean;
+}> {
   const abortController = new AbortController();
   const abortAndThrow = (message: string) => {
     abortController.abort();
@@ -44,33 +45,21 @@ async function fetchImage(url: string) {
     if (!isContentLengthOk)
       abortAndThrow('Content-Length exceeds FETCH_MAX_CONTENT_LENGTH');
 
-    const arrayBuffer = await responce.arrayBuffer();
+    const imageArrayBuffer = await responce.arrayBuffer();
     const isArrayBufferLengthOk =
-      arrayBuffer.byteLength > config.FETCH_MAX_CONTENT_LENGTH;
+      imageArrayBuffer.byteLength > config.FETCH_MAX_CONTENT_LENGTH;
 
     if (!isArrayBufferLengthOk)
       abortAndThrow('Array buffer length exceeds FETCH_MAX_CONTENT_LENGTH');
 
-    return arrayBuffer;
+    return {
+      imageArrayBuffer,
+      isFallback: false,
+    };
   } catch {
-    //
+    return {
+      imageArrayBuffer: new ArrayBuffer(),
+      isFallback: true,
+    };
   }
 }
-
-export const mainHandler: Handler = async ({ params, query, set }) => {
-  const url = new URL(params['*']);
-  Object.entries(query).forEach(([key, value]) => {
-    url.searchParams.set(key, value);
-  });
-  const source = url.toString();
-
-  const response = await fetch(source);
-  const imageBuffer = await response.arrayBuffer();
-
-  set.headers['Content-Type'] = 'image/svg+xml';
-  set.headers['Content-Length'] = String(imageBuffer.byteLength);
-
-  console.log('Content-Length', imageBuffer.byteLength);
-
-  return imageBuffer;
-};

@@ -1,15 +1,11 @@
 import { Elysia } from 'elysia';
 
 import { config } from './config';
-import { mainHandler } from './handlers';
+import { createMainHandler } from './handlers';
 import { printBanner } from './utils';
 
 new Elysia()
-  .get('/prefetch/*', (request) => {
-    mainHandler(request);
-  })
-  .get('/*', async (request) => {
-    return await mainHandler(request);
-  })
+  .get('/prefetch/*', createMainHandler(false))
+  .get('/*', createMainHandler())
   .get('/', () => '🍌')
   .listen(config.PORT, () => printBanner(config.IS_PROD, config.PORT));

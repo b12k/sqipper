@@ -1,1 +1,1 @@
-export * from './main.handler';
+export * from './create-main-handler';
